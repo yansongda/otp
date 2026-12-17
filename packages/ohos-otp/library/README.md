@@ -215,6 +215,7 @@ All failures throw `OtpError` with a fixed `code` (string). Messages never conta
 - **Strict verification by default**: `verify` uses `window: 0`; a token from an adjacent step returns `null` unless you pass an explicit window.
 - **Window cap**: verify performs 2w+1 HMAC computations for window w (each re-creates SymKey/Mac), so `window` is capped at `MAX_VERIFY_WINDOW = 10` (`INVALID_WINDOW` beyond it). ±3 steps is already very lenient for a dynamic code; keep w small (typically ≤ 1-2). If you need a wider span (e.g. server-side HOTP resync), do **not** raise the cap: iterate `hotp.verify(token, { counter, window: 0 })` over candidate counters instead.
 - **`verify` options must be an object**: only object-valued `options` is read. `null` or any other non-object value (a bare number, a string) behaves like an omitted argument, and a bare number is never interpreted as `window` — pass `{ window: 1 }` explicitly.
+- **HarmonyOS `sourceMapsPath` build warning**: this package is published as a release bytecode HAR built with the official default (`arkOptions.packSourceMap` left unset, which means `false` in release), so the HAR intentionally ships without a source map. A consuming project may therefore log `ArkTS:WARN Property 'sourceMapsPath' not found in '@yansongda/otp'.` on each ArkTS build; the warning is non-fatal and can be ignored. Stack traces from this library are mapped by the publisher side with the archived `mapping/sourceMaps.map`, not by carrying source maps inside the published package.
 
 ## Security notes
 

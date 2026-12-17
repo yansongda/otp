@@ -62,6 +62,7 @@ otp/                                  monorepo（bun workspaces）
 | 跨边界签名只用基础类型 | ArkTS 不支持字面量类型 / `as const`：core 的 `type`/`algorithm` 是 `string`，平台层才收窄成 enum |
 | 平台层不抄码表 | `OtpErrorCode` 取值由 core barrel 提供；平台守卫逐项对拍 |
 | 零运行时依赖 | mp `dependencies: {}`；ohos `dependencies: {}` |
+| ohos HAR 产物纯净 | release 不带 sourceMap（不配置 `arkOptions.packSourceMap`，官方默认 release=false，开启会泄露代码资产）；不带 DevEco 模板示例资源 `page_show` / `page_text_font_size`（分别与 `@ohos/axios` / 宿主模板撞名）；守卫脚本 + `ohos.yml` HAR 内容校验双处断言 |
 
 ### 2.2 平台层各自做什么
 
@@ -342,6 +343,7 @@ UNSUPPORTED_OTPAUTH_TYPE NOT_IMPLEMENTED
 | `no-unsafe-mac` lint 告警（HMAC-SHA1） | 低 | 接受告警、不放宽规则、不加 disable；README 引用 RFC 6238 §1.2 |
 | otpauth label 的原始空格宽容 | 低 | 已在 README「已知偏离」标注；`build` 侧不产生原始空格 |
 | 发布后同版本不可覆盖 | 中 | 发布前 `ohpm prepublish` / `npm pack --dry-run` 预检；同版本一次性占用 |
+| 下游 `ArkTS:WARN Property 'sourceMapsPath' not found` | 低 | 官方 release 默认不打包 sourceMap（`packSourceMap=false`）；告警非阻断，README / CHANGELOG 声明可忽略；发布方归档 `mapping/sourceMaps.map` 自行回栈 |
 
 ---
 
@@ -354,6 +356,7 @@ UNSUPPORTED_OTPAUTH_TYPE NOT_IMPLEMENTED
 
 - CI：`ci.yml`（core + mp，ubuntu，含 `sync:core:check`）、`ohos.yml`（macos-15 + 华为 CLI，路径过滤）、`guard.yml`（ohos 不变量，秒级）。
 - 版本号唯一来源：`packages/miniprogram-otp/package.json` / `packages/ohos-otp/library/oh-package.json5`；守卫会校验与 CHANGELOG 首条一致。
+- ohos HAR 产物约定：release 字节码 HAR 不带 sourceMap（不配置 `arkOptions.packSourceMap`），也不带模板示例资源；由 `ohos.yml` 的 “Verify HAR contents” 与 `check-invariants.mjs` 断言。
 - `git push` / `npm publish` / `ohpm publish` 一律需人工明确授权；不允许自动合并 PR。
 
 ---

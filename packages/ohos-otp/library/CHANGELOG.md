@@ -1,5 +1,25 @@
 # Changelog
 
+## 2.0.1 - 2026-12-17
+
+发布产物纯净性修复（无 API / 行为变更）。
+
+#### 修复
+
+- 移除 HAR 自带的 DevEco 模板示例资源 `resources/base/element/{string,float}.json`：
+  `page_show`（string）与 `page_text_font_size`（float）。二者在库内零引用，
+  且会与 `@ohos/axios`（同含 `page_show`）或宿主工程的模板资源同名冲突，
+  导致下游每次构建打印 `Warning: 'page_show' conflict` / `'page_text_font_size' conflict`。
+- 发布校验新增 HAR 产物纯净性断言：包内不得出现上述模板资源名，
+  且 release 字节码 HAR 保持不带 sourceMap（官方默认 `packSourceMap=false`）。
+
+#### 已知告警（可忽略）
+
+- 下游 ArkTS 编译可能打印 `ArkTS:WARN Property 'sourceMapsPath' not found in '@yansongda/otp'.`：
+  本包按华为官方 release 默认不打包 sourceMap（`arkOptions.packSourceMap` 未开启，
+  开启会泄露代码资产），该 WARN 不阻断构建、不影响运行；需要还原本库堆栈时，
+  由发布方用归档的 `mapping/sourceMaps.map` 二次解析。
+
 ## 2.0.0 - 2026-11-23
 
 破坏性收敛版本：参数口径、secret 容器与 `otpauth://` 三条边界统一改为 fail-closed（含 4 个新错误码），`verify` 多重命中的 tie-break 改为取最接近基准步的偏移。与 `@yansongda/miniprogram-otp` 2.0.0 同源（共享 `packages/core` 唯一实现），行为口径逐条一致。

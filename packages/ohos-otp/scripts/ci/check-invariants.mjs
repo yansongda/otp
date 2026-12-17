@@ -12,7 +12,7 @@
  * BASELINE 是刻意保留的人工闸门：真要减少测试数量或调整错误码时，必须把改动
  * 写进本文件，使「删测试」成为一个显式、可评审的动作，而不是顺手删掉。
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -358,6 +358,37 @@ check('library/example/README.md 存在（OHPM「支持文档 / example」评分
   }
   if (!stat.isFile() || stat.size === 0) throw new Error(`${rel} 为空或不是文件`);
   return `${rel}（${stat.size} 字节）`;
+});
+
+check('HAR 不带会与下游撞名的模板示例资源', () => {
+  // `page_show` / `page_text_font_size` 是 DevEco 新建 Static Library 的模板残留，库内零引用；
+  // 下游会与 @ohos/axios（page_show）或宿主模板 float（page_text_font_size）撞名，
+  // 每次构建刷 `Warning: '...' conflict`。出现即说明模板资源被恢复/新增。
+  const banned = ['page_show', 'page_text_font_size'];
+  const resDir = join(REPO_ROOT, 'library/src/main/resources');
+  const hits = [];
+  if (existsSync(resDir)) {
+    for (const file of listFiles(resDir)) {
+      const text = readFileSync(file, 'utf8');
+      for (const name of banned) {
+        if (new RegExp(`"name"\\s*:\\s*"${name}"`).test(text)) {
+          hits.push(`${toPosix(relative(REPO_ROOT, file))}:${name}`);
+        }
+      }
+    }
+  }
+  if (hits.length > 0) throw new Error(`发现会与下游撞名的模板资源：${hits.join(', ')}`);
+  return `resources 下无 ${banned.join(' / ')}`;
+});
+
+check('release 字节码 HAR 不打包 sourceMap（packSourceMap 未开启）', () => {
+  // 华为官方默认：packSourceMap 不配置时 debug=true / release=false；
+  // release 打包 sourceMap 会泄露代码资产，且下游 sourceMapsPath 告警属非阻断 WARN（README 已声明可忽略）。
+  const profile = readText('library/build-profile.json5');
+  if (/["']?packSourceMap["']?\s*:\s*true/.test(profile)) {
+    throw new Error('library/build-profile.json5 开启了 packSourceMap；本库按官方默认 release 不带 sourceMap');
+  }
+  return 'packSourceMap 未开启';
 });
 
 console.log(`\n仓库不变量检查：${toPosix(REPO_ROOT)}\n`);
