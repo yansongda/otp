@@ -35,6 +35,7 @@
 8. **`verify` 恒定时间**：窗口内**扫完所有候选**（每个候选都算、都比）后才返回结果；多重命中时取 **|delta| 最小**（同距离取**正方向**，永不把 counter 往回退），禁止加早退优化。tie-break / 早退证据由 core 单测覆盖（`engine.test.ts`），本包不重复造 stub provider；副本行为由 `sync:core:check` 对拍，所以 `.ets` 用例只留单命中场景。
 9. **`library/example/` 随 HAR 发布，不得删除/改名**：hvigor 对 bytecode HAR 的 release 白名单目录名就是 `example`（`RELEASE_HAR_WHITE_LIST_DIR_NAME`），该目录会被原样打进包内 `package/example/`；OHPM「支持文档 / example」的 20 分完全依赖它。里面只放文档（README），不放不参与编译与 lint 的源码。缺失由 `scripts/ci/check-invariants.mjs` 与 CI 的 HAR 内容校验拦截。
 10. **provider 错误契约**：`CryptoSource` 失败必须经 core 的 `otpFail` 走平台工厂（`name === 'OtpError'`），engine 只把**未知**错误收敛为 `CRYPTO_FAILED`；未知算法必须 `INVALID_ALGORITHM`（绝不静默降级 SHA1），算法集合由守卫与 core `internal/algorithm.ts` 逐项对拍。
+11. **HAR 产物纯净**：`library/src/main/resources/` 不保留 DevEco 模板示例资源（`page_show` 与 `@ohos/axios` 撞名、`page_text_font_size` 与宿主模板撞名，下游每次构建会刷 `Warning: '...' conflict`；已确认库内零引用）。release 构建**不配置** `arkOptions.packSourceMap`（官方默认 release=false，开启会泄露代码资产）；下游 `ArkTS:WARN Property 'sourceMapsPath' not found` 非阻断、README 已声明可忽略，本库堆栈由发布方用归档的 `mapping/sourceMaps.map` 二次解析。守卫与 `ohos.yml` 的 HAR 内容校验双处兜底。
 
 其他冻结契约：`OtpOptions` 字段名/可选性冻结（v1 起仅允许**新增可选字段**）；`OtpErrorCode` 的 v1 17 个取值冻结（现共 22 个，新增码必须与 core 码表、守卫基线与四份 README 同步）；全同步 API（`*Sync` 链路）；零运行时依赖。
 

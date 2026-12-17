@@ -212,6 +212,7 @@ provisional，CRI #13829，**不是 RFC**）：
 - **默认严格校验**：`verify` 使用 `window: 0`；相邻时间步的 token 返回 `null`，除非显式传 window。
 - **window 上限 10**：窗口 w 时 verify 执行 2w+1 次 HMAC（每次重建 SymKey/Mac），因此 `window` 上限为 `MAX_VERIFY_WINDOW = 10`（超出抛 `INVALID_WINDOW`）；动态验证码 ±3 步已很宽松，调用方仍应保持小窗口（通常 ≤1-2 步）。需要更大跨度（如服务端 HOTP resync）时**不要**放开上限：按 counter 迭代 `hotp.verify(token, { counter, window: 0 })`。
 - **`verify` 的 `options` 必须是对象**：只读取对象形态的 `options`；`null` 或其他非对象值（裸数字 / 字符串）等价于未传，裸数字不会被当作 `window`，开窗口必须显式传 `{ window: 1 }`。
+- **鸿蒙 `sourceMapsPath` 构建告警**：本包以 release 字节码 HAR 发布，按官方默认不配置 `arkOptions.packSourceMap`（release 默认 `false`），因此包内不带 sourceMap。下游每次 ArkTS 编译可能打印 `ArkTS:WARN Property 'sourceMapsPath' not found in '@yansongda/otp'.`；该告警非阻断、可忽略。需要还原本库堆栈时由发布方用归档的 `mapping/sourceMaps.map` 二次解析，而不是在发布包内携带 sourceMap。
 
 ## 安全说明
 

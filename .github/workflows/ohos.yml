@@ -326,6 +326,21 @@ jobs:
             exit 1
           }
 
+          # 发布产物纯净性（AGENTS.md §2 不变量 11）：
+          # 1) 库无 UI、无资源引用，不得携带 DevEco 模板示例资源——page_show 与 @ohos/axios 撞名、
+          #    page_text_font_size 与宿主模板撞名，下游每次构建会刷 `Warning: '...' conflict`；
+          # 2) release 字节码 HAR 不带 sourceMap（官方默认 packSourceMap=false；
+          #    下游 ArkTS:WARN `sourceMapsPath` 属非阻断告警，README 已声明可忽略）。
+          if tar -xOf "$har" package/ResourceTable.txt 2>/dev/null | grep -Eq '(^|[[:space:]])(page_show|page_text_font_size)([[:space:]]|$)'; then
+            echo "::error::HAR 仍带有模板示例资源 page_show / page_text_font_size"
+            tar -xOf "$har" package/ResourceTable.txt | grep -E 'page_show|page_text_font_size'
+            exit 1
+          fi
+          if grep -Eq '^package/ets/sourceMaps\.map$' "$listing"; then
+            echo "::error::release HAR 不应包含 sourceMaps.map（packSourceMap 会泄露代码资产）"
+            exit 1
+          fi
+
       - name: ohpm prepublish (dry run, no publish)
         run: |
           set -euo pipefail
